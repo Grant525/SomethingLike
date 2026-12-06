@@ -1,22 +1,19 @@
-import numpy as np
-import pandas as pd
-import sklearn
-import matplotlib.pyplot as plt
-import seaborn as sns
 from sqlalchemy import text
 
 from database import SessionLocal
 from models import Anime
 
 
-# Jaccard similarity: shared tags / (tags of A + tags of B - shared tags)
+# Jaccard similarity: shared tags / (tags of A + tags of B - shared tags),
+# then scaled by 0.7, plus 0.15 for the same country and 0.15 for the same format
 TAG_SIMILARITY = text("""
     WITH tagged AS (
         -- treat a missing tag list as an empty one
         SELECT
             id,
             popularity,
-            coalesce(title_english, title_romaji) AS title,
+            country_of_origin,
+            format,
             CASE WHEN jsonb_typeof(tags) = 'array' THEN tags ELSE '[]'::jsonb END AS tags
         FROM anime
     ),
@@ -28,14 +25,21 @@ TAG_SIMILARITY = text("""
     )
     SELECT
         t.id,
-        t.title,
-        s.shared,
-        coalesce(
-            s.shared::float / nullif(
-                jsonb_array_length(t.tags) + (SELECT count(*) FROM target) - s.shared,
+        CASE
+            -- too few shared tags to mean anything
+            WHEN s.shared < :min_shared THEN 0
+            ELSE coalesce(
+                s.shared::float / nullif(
+                    jsonb_array_length(t.tags) + (SELECT count(*) FROM target) - s.shared,
+                    0
+                ),
                 0
-            ),
-            0
+            )
+        END
+        * (
+            0.7
+            + CASE WHEN t.country_of_origin = :country THEN 0.15 ELSE 0 END
+            + CASE WHEN t.format = :format THEN 0.15 ELSE 0 END
         ) AS similarity
     FROM tagged t
     CROSS JOIN LATERAL (
@@ -49,11 +53,19 @@ TAG_SIMILARITY = text("""
 """)
 
 
-def tag_similarity(anime_id: int) -> list[dict]:
-    """Score every other anime by the proportion of tags it shares with anime_id, best first."""
+def tag_similarity(anime_id: int, min_shared: int = 3) -> dict[int, float]:
     with SessionLocal() as session:
-        if session.get(Anime, anime_id) is None:
-            return []
-        rows = session.execute(TAG_SIMILARITY, {"anime_id": anime_id}).mappings()
-        return [dict(row) for row in rows]
+        target = session.get(Anime, anime_id)
+        if target is None:
+            return {}
+        rows = session.execute(
+            TAG_SIMILARITY,
+            {
+                "anime_id": anime_id,
+                "min_shared": min_shared,
+                "country": target.country_of_origin,
+                "format": target.format,
+            },
+        ).mappings()
+        return {row["id"]: row["similarity"] for row in rows}
 
