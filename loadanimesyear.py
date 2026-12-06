@@ -63,7 +63,7 @@ query ($page: Int, $perPage: Int, $start: FuzzyDateInt, $end: FuzzyDateInt) {
           node { id type format }
         }
       }
-      recommendations(sort: RATING_DESC, perPage: 10) {
+      recommendations(sort: RATING_DESC, perPage: 50) {
         nodes {
           rating
           mediaRecommendation { id }
@@ -167,7 +167,7 @@ for year in range(1917, date.today().year + 4):
     while True:
         response = requests.post(
             ANILIST_URL,
-            json={"qduery": PAGE_QUERY, "variables": {"page": page, "perPage": PER_PAGE, "start": start, "end": end}},
+            json={"query": PAGE_QUERY, "variables": {"page": page, "perPage": PER_PAGE, "start": start, "end": end}},
             timeout=30,
         )
 

@@ -6,6 +6,7 @@ from sqlalchemy import and_, case, func, or_, select
 
 from database import SessionLocal
 from models import Anime
+import recommender
 
 app = FastAPI()
 

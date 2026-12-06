@@ -1,4 +1,4 @@
-from sqlalchemy import String, Text
+from sqlalchemy import Float, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -61,6 +61,9 @@ class Anime(Base):
     tags: Mapped[list[dict] | None] = mapped_column(JSONB)
     relations: Mapped[list[dict] | None] = mapped_column(JSONB)
     recommendations: Mapped[list[dict] | None] = mapped_column(JSONB)
+    # built from recommendations by recommender.save_recommendation_embeddings;
+    # NULL when the anime has no usable recommendations
+    recommendation_embedding: Mapped[list[float] | None] = mapped_column(ARRAY(Float))
 
     # Other
     site_url: Mapped[str | None]
