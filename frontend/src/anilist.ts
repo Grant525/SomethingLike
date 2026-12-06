@@ -1,4 +1,4 @@
-import { displayTitle, type Anime } from './api'
+import { displayTitle, type Anime, type RecommendedAnime } from './api'
 
 // Browsing data comes straight from AniList's public API, the same source the
 // database is imported from. Search still uses the SomethingLike database.
@@ -184,6 +184,18 @@ export function mediaFromAnime(anime: Anime): Media {
     seasonYear: null,
     episodes: anime.episodes,
     genres: [],
+  }
+}
+
+export function mediaFromRecommended(anime: RecommendedAnime): Media {
+  return {
+    ...mediaFromAnime(anime),
+    title: { english: anime.title_english, romaji: anime.title_romaji },
+    coverImage: { extraLarge: anime.cover_url_extra_large, large: anime.cover_url },
+    averageScore: anime.average_score,
+    format: anime.format,
+    seasonYear: anime.season_year,
+    genres: anime.genres ?? [],
   }
 }
 

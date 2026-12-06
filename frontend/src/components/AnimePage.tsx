@@ -7,6 +7,7 @@ import { browseHref, findAnime } from '../route'
 import { useLoad } from '../useLoad'
 import AnimeCard from './AnimeCard'
 import Cover from './Cover'
+import Recommendations from './Recommendations'
 
 function facts(detail: MediaDetail) {
   const next = detail.nextAiringEpisode
@@ -16,7 +17,6 @@ function facts(detail: MediaDetail) {
   const rows: [string, string | number | null | undefined][] = [
     ['Format', formatName(detail.format)],
     ['Episodes', detail.episodes],
-    ['Episode length', detail.duration && `${detail.duration} minutes`],
     ['Status', detail.status && sentenceCase(detail.status)],
     ['Next episode', next && `Episode ${next.episode}, ${date}`],
     [
@@ -25,7 +25,6 @@ function facts(detail: MediaDetail) {
     ],
     ['Studio', detail.studios.nodes.map((studio) => studio.name).join(', ')],
     ['Source', detail.source && sentenceCase(detail.source)],
-    ['On AniList lists', detail.popularity?.toLocaleString()],
   ]
   return rows.filter(([, value]) => value)
 }
@@ -94,18 +93,6 @@ export default function AnimePage({ id }: { id: number }) {
             height={325}
             priority="high"
           />
-          {streams.length > 0 && (
-            <section>
-              <h2 className="side-heading">Watch on</h2>
-              <ul className="side-links" role="list">
-                {streams.map((link) => (
-                  <li key={link.site}>
-                    <a href={link.url}>{link.site}</a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {detail && (
             <section>
               <h2 className="side-heading">Details</h2>
@@ -117,6 +104,18 @@ export default function AnimePage({ id }: { id: number }) {
                   </div>
                 ))}
               </dl>
+            </section>
+          )}
+          {streams.length > 0 && (
+            <section>
+              <h2 className="side-heading">Watch on</h2>
+              <ul className="side-links" role="list">
+                {streams.map((link) => (
+                  <li key={link.site}>
+                    <a href={link.url}>{link.site}</a>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </aside>
@@ -172,42 +171,43 @@ export default function AnimePage({ id }: { id: number }) {
               ))}
             </section>
           )}
-
-          <section className="detail-section">
-            <h2>More like {title}</h2>
-            <p className="notice">Recommendations aren’t ready yet. Matches will appear here.</p>
-          </section>
-
-          {related.length > 0 && (
-            <section className="detail-section">
-              <h2>Same series</h2>
-              <ul className="grid grid-small" role="list">
-                {related.slice(0, 8).map(({ relationType, node }) => (
-                  <li key={node.id}>
-                    <AnimeCard media={node} note={sentenceCase(relationType)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {detail && detail.characters.edges.length > 0 && (
-            <section className="detail-section">
-              <h2>Characters</h2>
-              <ul className="characters" role="list">
-                {detail.characters.edges.map(({ role, node }) => (
-                  <li key={node.id} className="character">
-                    <Cover url={node.image.medium} className="character-image" width={64} height={80} />
-                    <span>
-                      <span className="card-title">{node.name.full}</span>
-                      <span className="card-detail">{sentenceCase(role)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
+      </div>
+
+      {/* outside the two columns, so these use the full page width */}
+      <div className="wrap">
+        {/* keyed so opening another anime starts back on the first tab */}
+        <Recommendations key={id} id={id} title={title ?? ''} />
+
+        {related.length > 0 && (
+          <section className="detail-section">
+            <h2>Same series</h2>
+            <ul className="grid grid-small" role="list">
+              {related.slice(0, 8).map(({ relationType, node }) => (
+                <li key={node.id}>
+                  <AnimeCard media={node} note={sentenceCase(relationType)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {detail && detail.characters.edges.length > 0 && (
+          <section className="detail-section">
+            <h2>Characters</h2>
+            <ul className="characters" role="list">
+              {detail.characters.edges.map(({ role, node }) => (
+                <li key={node.id} className="character">
+                  <Cover url={node.image.medium} className="character-image" width={64} height={80} />
+                  <span>
+                    <span className="card-title">{node.name.full}</span>
+                    <span className="card-detail">{sentenceCase(role)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </article>
   )

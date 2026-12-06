@@ -21,6 +21,35 @@ export function episodeText(anime: Anime) {
   return anime.episodes === 1 ? '1 episode' : `${anime.episodes} episodes`
 }
 
+export interface RecommendedAnime extends Anime {
+  cover_url_extra_large: string | null
+  average_score: number | null
+  format: string | null
+  season_year: number | null
+  genres: string[] | null
+}
+
+/** "tags": shared tags, format and country. "embedding": what AniList users recommend alongside it. */
+export type RecommendationMethod = 'tags' | 'embedding'
+
+const recommendationCache = new Map<string, Promise<RecommendedAnime[]>>()
+
+export function fetchRecommendations(id: number, method: RecommendationMethod) {
+  const key = `${id}/${method}`
+  const cached = recommendationCache.get(key)
+  if (cached) return cached
+
+  const request = (async () => {
+    const response = await fetch(`/api/anime/${id}/recommendations/${method}?limit=50`)
+    if (!response.ok) throw new Error(`Recommendations failed with status ${response.status}`)
+    return (await response.json()) as RecommendedAnime[]
+  })()
+  recommendationCache.set(key, request)
+  // Forget failures so "Try again" really tries again.
+  request.catch(() => recommendationCache.delete(key))
+  return request
+}
+
 export async function searchAnime(query: string, signal: AbortSignal): Promise<Anime[]> {
   const params = new URLSearchParams({ q: query })
   const response = await fetch(`/api/anime/search?${params}`, { signal })

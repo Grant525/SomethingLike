@@ -282,6 +282,8 @@ h1:focus {
   border: 2px solid var(--ink);
   border-radius: 16px;
   background: var(--white);
+  /* set here because the header and hero around it use white text */
+  color: var(--ink);
   text-align: left;
 }
 
@@ -879,29 +881,24 @@ mark {
   background: #1b4c49;
 }
 
+/* label above value in even columns: two in the sidebar, more when the page stacks on phones */
 .facts {
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
+  gap: 0.875rem 1rem;
+  padding: 1rem;
   border-radius: 12px;
   background: var(--white);
 }
 
-.facts div {
-  display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-}
-
-.facts div + div {
-  border-top: 1px solid var(--line);
-}
-
 .facts dt {
   color: var(--ink-soft);
+  font-size: 0.875rem;
 }
 
 .facts dd {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .detail-main {
@@ -944,6 +941,41 @@ mark {
 
 .detail-section h2 {
   margin-bottom: 0.875rem;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0.5rem 0.125rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: 650 1.0625rem var(--body);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 780;
+}
+
+.tab-intro {
+  margin: 1rem 0;
+  color: var(--ink-soft);
 }
 
 .prose p {
@@ -1049,5 +1081,9 @@ mark {
   .spotlight-pick[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  .tab[aria-selected='true'] {
+    border-bottom-color: Highlight;
   }
 }

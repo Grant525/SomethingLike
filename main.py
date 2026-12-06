@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Query
 from pydantic import BaseModel, ConfigDict
@@ -6,6 +6,7 @@ from sqlalchemy import and_, case, func, or_, select
 
 from database import SessionLocal
 from models import Anime
+from recommender import recommendation_similarity, tag_similarity
 import recommender
 
 app = FastAPI()
@@ -19,6 +20,20 @@ class AnimeResult(BaseModel):
     title_english: str | None
     episodes: int | None
     cover_url: str | None
+
+
+class RecommendedAnime(AnimeResult):
+    cover_url_extra_large: str | None
+    average_score: int | None
+    format: str | None
+    season_year: int | None
+    genres: list[str] | None
+
+
+SIMILARITY = {
+    "tags": tag_similarity,                    # shared tags, format and country
+    "embedding": recommendation_similarity,    # what AniList users recommend alongside it
+}
 
 
 @app.get('/')
@@ -40,7 +55,6 @@ def title_matches(title, words):
 
 
 def title_rank(title, query, words):
-    # lower is better: exact title, start of a word, anywhere
     return case(
         (title == query, 0),
         (func.concat(" ", title).contains(f" {query}", autoescape=True), 1),
@@ -80,3 +94,18 @@ def search_anime(
 
     with SessionLocal() as session:
         return [AnimeResult.model_validate(anime) for anime in session.scalars(statement)]
+
+
+@app.get('/api/anime/{anime_id}/recommendations/{method}', response_model=list[RecommendedAnime])
+def recommend_anime(
+    anime_id: int,
+    method: Literal["tags", "embedding"],
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+):
+    scores = SIMILARITY[method](anime_id)
+    # scores are best first; a score of 0 means no real match
+    ids = [match_id for match_id, score in scores.items() if score > 0][:limit]
+
+    with SessionLocal() as session:
+        found = {anime.id: anime for anime in session.scalars(select(Anime).where(Anime.id.in_(ids)))}
+        return [RecommendedAnime.model_validate(found[match_id]) for match_id in ids if match_id in found]
